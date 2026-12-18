@@ -101,14 +101,38 @@
       return import("./named-invites.mjs?retry");
     }
   }
+  // A shared visit is not a visit by an individual invitee. Do not issue a receipt.
+  async function sharedPasswordGrant(password, settings) {
+    const grant = settings.sharedPassword;
+    if (!grant || !/^[A-Za-z0-9]{6,64}$/.test(password)) throw new Error("wrong");
+    if (grant.version !== 1 || grant.salt?.length !== 24 || grant.iv?.length !== 16 ||
+        grant.wrapped?.length !== 64) throw new Error("unavailable");
+    const material = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveKey"]);
+    const key = await crypto.subtle.deriveKey({
+      name: "PBKDF2", salt: bytes(grant.salt), iterations: 1000000, hash: "SHA-256"
+    }, material, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+    let raw;
+    try {
+      raw = await crypto.subtle.decrypt({
+        name: "AES-GCM", iv: bytes(grant.iv),
+        additionalData: encoder.encode("homepage:shared:v1:" + settings.id)
+      }, key, bytes(grant.wrapped));
+    } catch { throw new Error("wrong"); }
+    if (raw.byteLength !== 32) throw new Error("unavailable");
+    return { state: { id: settings.id, key: base64(raw), until: Date.now() + lifetime } };
+  }
   async function readGrant(code, settings) {
     const preview = scope.origin === previewOrigin;
     const named = code.startsWith("inv-");
     if (preview && !named && !settings.inviteGrants && !settings.accessEndpoint) {
-      if (!inviteFormat.test(code) && !/^\d{4}$/.test(code)) throw new Error("wrong");
+      // The loopback service validates owner passwords and local invitations.
+      if (code.length > 64) throw new Error("wrong");
       return { state: await previewGrant(code, settings) };
     }
-    if (!named && !inviteFormat.test(code)) throw new Error("wrong");
+    if (!named && !inviteFormat.test(code)) {
+      if (preview) throw new Error("wrong");
+      return sharedPasswordGrant(code, settings);
+    }
     const grantsFile = preview && named ? "invitation-grants.json" : settings.inviteGrants;
     if (grantsFile !== "invitation-grants.json") throw new Error("unavailable");
     const table = await (await resource(grantsFile)).json();
