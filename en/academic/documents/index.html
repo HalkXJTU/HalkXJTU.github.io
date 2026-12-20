@@ -1,1 +1,90 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>HALK</title><script>const u=new URL("/contact/",location.origin);for(const key of ["lang","series","photo"])if(new URLSearchParams(location.search).has(key))u.searchParams.set(key,new URLSearchParams(location.search).get(key));if(!u.hash)u.hash=location.hash;location.replace(u.href);</script><noscript><meta http-equiv="refresh" content="0;url=/contact/"></noscript></head><body><a href="/contact/">HALK</a></body></html>
+<!doctype html>
+<html lang="zh-CN" data-destination="/contact/?lang=en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#070908">
+  <script>
+    (() => {
+      const requested = new URL(location.href);
+      const clean = requested.pathname.replace(/index\.html$/, "");
+      const target = document.documentElement.dataset.destination;
+      const legacyAnchor = /^#(about|education|news|publications|research|projects|portfolio|awards|contact)$/.test(requested.hash);
+      const redirect = target || (clean === "/" && legacyAnchor ? "/academic/" : "");
+      if (redirect) {
+        const canonical = new URL(redirect, location.origin);
+        if (canonical.origin === location.origin && canonical.pathname !== requested.pathname) {
+          for (const key of ["lang", "series", "type", "photo"]) {
+            if (requested.searchParams.has(key)) canonical.searchParams.set(key, requested.searchParams.get(key));
+          }
+          if (!canonical.hash) canonical.hash = requested.hash;
+          location.replace(canonical.href);
+          return;
+        }
+      }
+      try {
+        const saved = JSON.parse(sessionStorage.getItem("halk-reading:v2"));
+        if (!requested.searchParams.has("__lock") && saved?.until > Date.now()) {
+          document.documentElement.classList.add("restoring");
+          setTimeout(() => document.documentElement.classList.remove("restoring"), 9000);
+        }
+      } catch { /* The form is also available when tab storage is disabled. */ }
+    })();
+
+  </script>
+  <title>荆昊的个人主页 · HALK</title>
+  <link href="/favicon.png" rel="icon">
+  <link id="entry-style" rel="stylesheet" href="/academic/gate-ui.css?v=ed91f62906e1">
+  <script src="/academic/gate-ui.js?v=8d45e76a3e94" defer></script>
+  <script src="/academic/vault.js?v=001d10e04f67" defer></script>
+
+</head>
+<body class="gate">
+  <header class="gate-brand" aria-label="HALK"><span>H</span> HALK</header>
+  <div class="gate-layout">
+    <figure class="gate-art">
+      <picture><img src="/entry/cover.webp" alt="阿禾公路沿途的村庄" width="1280" height="1920" fetchpriority="high" draggable="false"></picture>
+      <figcaption>
+        <div class="gate-credit">
+          <span class="photo-eyebrow" lang="en">HALK &nbsp;/&nbsp; XINJIANG</span>
+          <span class="photo-title" lang="en">ROAD <i>NORTH</i></span>
+          <span class="frame-line"><span data-gate-text="location">新疆 · 阿禾公路</span><span class="credit-separator"></span><span data-gate-text="byline">摄影 荆昊</span><span class="frame-index" aria-hidden="true">15 / 16</span></span>
+        </div>
+      </figcaption>
+    </figure>
+    <main class="gate-main">
+      <div class="gate-stack">
+        <div class="gate-panel">
+          <div class="access-series" lang="en"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"><rect x="4.5" y="10" width="15" height="11" rx="2.5"/><path d="M7.5 10V7a4.5 4.5 0 1 1 9 0v3M12 15v2"/></svg> HALK &nbsp;/&nbsp; PORTFOLIO</div>
+          <h1 data-gate-text="heading">荆昊的个人主页</h1>
+          <p class="gate-intro" data-gate-text="intro">输入访问密码或专属邀请码，浏览我的作品与研究。</p>
+          <form id="gate-form" novalidate>
+            <label for="gate-password" data-gate-text="label">密码或邀请码</label>
+            <div class="gate-input-wrap">
+              <input type="password" id="gate-password" enterkeyhint="go" autocomplete="current-password" autocorrect="off" autocapitalize="none" spellcheck="false" required aria-describedby="gate-message">
+              <button type="button" id="gate-reveal" aria-label="Show password or code" aria-controls="gate-password">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                  <path d="M2 12s3.7-6.4 10-6.4S22 12 22 12s-3.7 6.4-10 6.4S2 12 2 12Z"/><circle cx="12" cy="12" r="2.8"/><path class="gate-eye-slash" d="m3.5 3.2 17 17.6"/>
+                </svg>
+              </button>
+            </div>
+            <p id="gate-message" class="gate-message" role="status" aria-live="polite" aria-atomic="true"></p>
+            <button class="gate-submit" id="gate-submit" type="submit" disabled>
+              <span id="gate-submit-label">进入主页</span>
+            </button>
+            <noscript><p class="gate-nojs"><span lang="zh-CN">请启用 JavaScript 后输入密码或邀请码。</span><br><span lang="en">Enable JavaScript to enter your password or invitation code.</span><br><span lang="it">Attiva JavaScript per inserire la password o il codice di invito.</span></p></noscript>
+          </form>
+          <p class="gate-note" data-gate-text="note">使用邀请码进入时，本站会按该码统计成功访问次数。</p>
+        </div>
+      </div>
+    </main>
+  </div>
+  <div class="gate-languages" role="group" aria-label="Language">
+          <button type="button" data-gate-lang="zh" lang="zh-CN" aria-label="中文" aria-pressed="false">中</button>
+          <button type="button" data-gate-lang="en" lang="en" aria-label="English" aria-pressed="true">EN</button>
+          <button type="button" data-gate-lang="it" lang="it" aria-label="Italiano" aria-pressed="false">IT</button>
+        </div>
+</body>
+</html>

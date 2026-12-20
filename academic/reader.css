@@ -42,3 +42,4 @@ body .content>section:focus { outline:none; }
   body .view-toolbar { display:flex; justify-content:space-between; gap:0; }
   body .view-toolbar .mobile-brand { display:none; }
 }
+.reader-home-fallback {position:fixed;top:0;left:0;z-index:409;display:grid;place-items:center;height:52px;color:#f2f0e9;background:#070908;padding-inline:28px;font-weight:700;letter-spacing:.09em}

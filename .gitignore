@@ -1,7 +1,8 @@
-.preview/
-__pycache__/
-/design-qa.md
 /AGENTS.md
-.wrangler/
-/studio-src/node_modules/
-/studio-src/.render.cjs
+.env*
+operator.json
+*.sqlite*
+*.pem
+*.log
+node_modules/
+.preview/

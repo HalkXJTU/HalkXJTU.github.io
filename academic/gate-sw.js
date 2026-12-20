@@ -184,6 +184,7 @@ self.addEventListener("fetch", event => {
   let path;
   try { path = decodeURIComponent(url.pathname.slice(scopeURL.pathname.length)) || "index.html"; }
   catch { event.respondWith(errorResponse(400)); return; }
+  if (/^(?:projects|documents)\/(?:index\.html)?$/.test(path)) return;
   if (visitorScripts.has(path) || path.startsWith("vault/")) return;
   if (!["GET", "HEAD"].includes(event.request.method)) {
     event.respondWith(errorResponse(405));

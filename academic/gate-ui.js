@@ -3,14 +3,11 @@
 
   const words = {
     en: {
-      brand: "Academic profile",
-      heading: "Hao Jing’s academic profile",
-      intro: "Enter your password or paste the invitation code from your email.",
+      heading: "Hao Jing’s portfolio",
+      intro: "Enter your password or invitation code to explore my work and research.",
       note: "Each invitation code records the number of successful visits.",
-      publications: "Browse public papers",
       location: 'Ahe Road, Xinjiang', byline: 'Photo by Hao Jing',
       alt: 'Blue mountains and mist above the rooftops of a village in Xinjiang',
-      album: "View Road North 15 in a new tab",
       placeholder: 'Type or paste here',
       label: 'Password or invitation code', enter: 'Enter homepage', opening: 'Opening…', open: 'Welcome',
       languages: 'Language', reveal: 'Show password or code', conceal: 'Hide password or code',
@@ -21,14 +18,11 @@
       unsupported: 'Open the secure link in an up-to-date browser.'
     },
     zh: {
-      brand: "学术主页",
-      heading: "荆昊的学术主页",
-      intro: "请输入访问密码，或粘贴邮件中的专属邀请码。",
+      heading: "荆昊的个人主页",
+      intro: "输入访问密码或专属邀请码，浏览我的作品与研究。",
       note: "使用邀请码进入时，本站会按该码统计成功访问次数。",
-      publications: "浏览公开论文",
       location: '新疆 · 阿禾公路', byline: '摄影 荆昊',
       alt: '新疆阿禾公路沿途，山雾笼罩着亮起灯的村庄',
-      album: "在新标签页打开摄影原作 Road North 15",
       placeholder: '在此输入或粘贴',
       label: '密码或邀请码', enter: '进入主页', opening: '正在打开…', open: '欢迎来访',
       languages: '选择语言', reveal: '显示密码或邀请码', conceal: '隐藏密码或邀请码',
@@ -38,14 +32,11 @@
       network: '页面未能加载，请重试。', unsupported: '请使用新版浏览器打开安全链接。'
     },
     it: {
-      brand: "Profilo accademico",
-      heading: "Profilo accademico di Hao Jing",
-      intro: "Inserisci la password o incolla il codice ricevuto via email.",
+      heading: "Portfolio di Hao Jing",
+      intro: "Inserisci la password o il codice di invito per vedere i miei lavori e le mie ricerche.",
       note: "Il sito conta gli accessi riusciti per ogni codice di invito.",
-      publications: "Leggi gli articoli pubblici",
       location: 'Ahe, Xinjiang', byline: 'Foto di Hao Jing',
       alt: 'Montagne blu e nebbia sopra i tetti di un villaggio nello Xinjiang',
-      album: "Apri Road North 15 in una nuova scheda",
       placeholder: 'Scrivi o incolla qui',
       label: 'Password o codice di invito', enter: 'Accedi alla pagina', opening: 'Apertura…', open: 'Benvenuti',
       languages: 'Lingua', reveal: 'Mostra password o codice', conceal: 'Nascondi password o codice',
@@ -101,14 +92,11 @@
     });
     input.placeholder = copy.placeholder;
     photo.alt = copy.alt;
-    const credit = document.querySelector(".gate-credit");
-    credit.title = copy.album;
-    credit.setAttribute("aria-label", copy.location + ", " + copy.byline + ". " + copy.album);
     document.querySelector('.gate-languages').setAttribute('aria-label', copy.languages);
     langs.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.gateLang === language)));
     updateControls();
     if (remember) {
-      try { localStorage.setItem('lang', language); } catch { /* Optional. */ }
+      try { localStorage.setItem('lang', language); localStorage.setItem('halk-language', language); } catch { /* Optional. */ }
       const url = new URL(location.href);
       url.searchParams.set('lang', language);
       history.replaceState(history.state, '', url);
@@ -123,6 +111,7 @@
     updateControls();
   }
   function presentError(type) {
+    document.documentElement.classList.remove('restoring');
     opened = false;
     document.body.classList.remove('gate-open');
     errorType = ['wrong', 'network', 'unsupported', 'empty', 'updated', 'limited', 'unavailable'].includes(type) ? type : 'network';

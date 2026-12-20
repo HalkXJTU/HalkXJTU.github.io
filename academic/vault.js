@@ -1,9 +1,13 @@
 (() => {
   "use strict";
   const scope = new URL("./", document.currentScript.src);
-  const storageName = "private-reading:" + scope.pathname;
+  const storageName = "halk-reading:v2";
+  const revokeName = "halk-locked:v2";
+  const academic = ["/academic/", "/academic/index.html", "/academic/legacy.html"].includes(location.pathname);
+  try { sessionStorage.removeItem("private-reading:/academic/"); } catch { /* Optional. */ }
   const lifetime = 2 * 60 * 60 * 1000;
   const previewOrigin = "http://127.0.0.1:4173";
+  const localOnly = ["localhost","127.0.0.1","[::1]"].includes(scope.hostname);
   const inviteFormat = /^INV-[A-Za-z0-9_-]{22}$/;
   const encoder = new TextEncoder();
   const gate = Boolean(document.querySelector('script[src*="gate-ui.js"]'));
@@ -13,6 +17,7 @@
   let locking = false;
   let configRequest;
   let memoryState = null;
+  let memoryOnly = false;
   let attempt = null;
   let service;
   try { service = navigator.serviceWorker; } catch { /* Sandboxed browsers can disable workers. */ }
@@ -22,15 +27,17 @@
   }
   function currentState() {
     let state = memoryState;
-    try { state = JSON.parse(sessionStorage.getItem(storageName)); } catch { /* Optional storage. */ }
-    return state?.until > Date.now() ? state : null;
+    try { if (!memoryOnly) state = JSON.parse(sessionStorage.getItem(storageName)); } catch { /* Optional storage. */ }
+    let revoked = 0;
+    try { revoked = Number(localStorage.getItem(revokeName)) || 0; } catch { /* This tab still locks. */ }
+    return state?.until > Date.now() && state.started > revoked ? state : null;
   }
   function remember(state) {
     memoryState = state;
     try {
       if (state) sessionStorage.setItem(storageName, JSON.stringify(state));
       else sessionStorage.removeItem(storageName);
-    } catch { /* The current read can still use the key in memory. */ }
+    } catch { memoryOnly = true; }
   }
   async function resource(path) {
     const response = await fetch(new URL(path, scope), { cache: "no-store", referrerPolicy: "no-referrer" });
@@ -127,10 +134,11 @@
     if (preview && !named && !settings.inviteGrants && !settings.accessEndpoint) {
       // The loopback service validates owner passwords and local invitations.
       if (code.length > 64) throw new Error("wrong");
+      if (settings.sharedPassword && /^[A-Za-z0-9]{6,64}$/.test(code)) return sharedPasswordGrant(code, settings);
       return { state: await previewGrant(code, settings) };
     }
     if (!named && !inviteFormat.test(code)) {
-      if (preview) throw new Error("wrong");
+      if (preview && !settings.sharedPassword) throw new Error("wrong");
       return sharedPasswordGrant(code, settings);
     }
     const grantsFile = preview && named ? "invitation-grants.json" : settings.inviteGrants;
@@ -151,7 +159,7 @@
     }, wrap, bytes(grant.wrapped));
     if (raw.byteLength !== 32) throw new Error("unavailable");
     const state = { id: settings.id, key: base64(raw), until: Date.now() + lifetime };
-    if (preview) return { state };
+    if (localOnly) return { state };
     const receipt = base64(await digest("count", code)).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
     return { state, receipt };
   }
@@ -187,7 +195,7 @@
     return entries;
   }
   async function flushVisits() {
-    if (flushing || scope.origin === previewOrigin) return;
+    if (flushing || localOnly) return;
     const entries = queuedVisits();
     if (!entries.length || navigator.onLine === false) return;
     flushing = true;
@@ -285,17 +293,19 @@
     });
   }
 
-  async function lock() {
+  async function lock(broadcast = true) {
     if (locking) return;
     locking = true;
     document.documentElement.style.visibility = "hidden";
     remember(null);
+    if (broadcast) {
+      try { localStorage.setItem(revokeName, String(Date.now())); } catch { /* Optional. */ }
+    }
     const worker = service?.controller;
     if (isOurWorker(worker)) {
       try { await exchange(worker, { type: "vault-lock" }, 500); } catch { /* The navigation also revokes access. */ }
     }
-    const url = new URL(currentEntry(), scope);
-    url.search = location.search;
+    const url = new URL(location.href);
     url.searchParams.delete("__entry");
     // Changing the query forces a document navigation even if the current URL has a fragment.
     url.searchParams.set("__lock", "1");
@@ -330,47 +340,135 @@
     document.addEventListener("auxclick", openImage);
   }
 
-  if (!gate) {
-    // The archive menu is public. Keep all decrypted page assets inside this reader.
-    const viewerStyle = document.createElement("link");
-    viewerStyle.rel = "stylesheet";
-    viewerStyle.href = new URL("reader.css?v=1", scope).href;
-    const menu = document.createElement("script");
-    menu.type = "module";
-    menu.src = "/studio/menu.js?reader=1";
-    document.head.append(viewerStyle, menu);
-    const cleanOldLink = () => {
-      // Older copies of the encrypted authoring files used root URLs for metadata.
-      const canonical = document.querySelector("link[rel=canonical]");
-      if(canonical) canonical.href = new URL(currentEntry(), scope).href;
-    };
-    document.addEventListener("DOMContentLoaded", cleanOldLink, {once:true});
-    const here = new URL(location.href);
-    if (here.searchParams.has("__entry")) {
-      here.searchParams.delete("__entry");
-      history.replaceState(null, "", here);
-    }
+  // All site routes share this tab's existing reading grant. A lock in another tab
+  // invalidates older sessions, including any page restored from the back/forward cache.
+  function watchSession(state) {
     window.lockSite = lock;
+    const end = () => {
+      if (!currentState()) void lock(false);
+    };
     document.addEventListener("click", event => {
-      if (event.target.closest?.("[data-lock-site]")) {
+      if (event.composedPath().some(node => node?.hasAttribute?.("data-lock-site"))) {
         event.preventDefault();
-        lock();
+        void lock();
       }
     });
-    installImageLinks();
-    const state = currentState();
-    if (state) setTimeout(lock, Math.max(0, state.until - Date.now()));
+    setTimeout(end, Math.max(0, state.until - Date.now() + 20));
+    document.addEventListener("visibilitychange", end);
+    addEventListener("storage", event => { if (event.key === revokeName || event.key === null) end(); });
     addEventListener("pagehide", event => {
       if (event.persisted) document.documentElement.style.visibility = "hidden";
     });
     addEventListener("pageshow", event => {
       if (!event.persisted) return;
       locking = false;
-      if (!currentState()) lock();
+      if (!currentState()) void lock(false);
       else document.documentElement.style.removeProperty("visibility");
     });
+  }
+
+  // The same AES-GCM key opens the encrypted portfolio and the academic documents.
+  // Ciphertext may be cached. Object URLs are created only in the reading document.
+  async function portfolio(state) {
+    const key = await crypto.subtle.importKey("raw", bytes(state.key), "AES-GCM", false, ["decrypt"]);
+    const get = async (path, label, cache) => {
+      const response = await fetch(new URL(path, scope), {
+        cache, redirect: "error", credentials: "omit", referrerPolicy: "no-referrer"
+      });
+      if (!response.ok) throw new Error("network");
+      const body = new Uint8Array(await response.arrayBuffer());
+      if (!currentState() || locking) throw new Error("updated");
+      return crypto.subtle.decrypt({
+        name: "AES-GCM", iv: body.subarray(0, 12),
+        additionalData: encoder.encode("HALK/2/" + label)
+      }, key, body.subarray(12));
+    };
+    const index = JSON.parse(decoder.decode(await get("/studio/catalog.bin", "catalog", "no-cache")));
+    if (index.release !== state.id) throw new Error("updated");
+    async function read(name) {
+      const file = Object.hasOwn(index.files, name) ? index.files[name] : null;
+      if (!file || !/^[a-f0-9]{32}$/.test(file)) throw new Error("unavailable");
+      return get("/studio/bin/" + file + ".bin", name, "force-cache");
+    }
+    const moduleFor = async name => {
+      const url = URL.createObjectURL(new Blob([await read(name)], {type:"text/javascript"}));
+      try { return await import(url); }
+      finally { URL.revokeObjectURL(url); }
+    };
+    const objects = new Map();
+    async function image(name) {
+      if (!currentState() || locking) throw new Error("updated");
+      if (!/^\/(photos|media)\/[a-z0-9-]+\.(avif|webp)$/.test(name)) throw new Error("unavailable");
+      if (!objects.has(name)) {
+        objects.set(name, read(name).then(data => {
+          const type = name.endsWith(".avif") ? "image/avif" : "image/webp";
+          return URL.createObjectURL(new Blob([data], {type}));
+        }).catch(error => {objects.delete(name); throw error;}));
+      }
+      return objects.get(name);
+    }
+    return {moduleFor, image};
+  }
+
+  async function openPortfolio(state, animate, onOpened) {
+    const pack = await portfolio(state);
+    const style = document.createElement("link");
+    style.rel = "stylesheet";
+    style.media = "not all";
+    style.href = "/studio/site.css?v=eb0c49ec45ea";
+    const loaded = new Promise((ok, fail) => {style.onload = ok; style.onerror = fail;});
+    document.head.append(style);
+    const [app] = await Promise.all([pack.moduleFor("app.js"), loaded]);
+    if (!currentState()) throw new Error("updated");
+    const url = new URL(location.href);
+    url.searchParams.delete("__entry");
+    url.searchParams.delete("__lock");
+    const language = window.gateUI.language;
+    try {
+      localStorage.setItem("halk-language", language);
+      localStorage.setItem("lang", language);
+    } catch { /* The view also accepts the selected language directly. */ }
+    if (animate) await window.gateUI.opened();
+    history.replaceState(null, "", url);
+    const root = document.createElement("div");
+    root.id = "studio";
+    window.halkImage = pack.image;
+    watchSession(state);
+    document.getElementById("entry-style")?.remove();
+    document.documentElement.classList.remove("restoring");
+    document.body.className = "";
+    document.body.replaceChildren(root);
+    style.media = "all";
+    app.mount(root, language);
+    onOpened?.();
+  }
+
+  if (!gate) {
+    const state = currentState();
+    if (!state) { void lock(false); return; }
+    watchSession(state);
+    const viewerStyle = document.createElement("link");
+    viewerStyle.rel = "stylesheet";
+    viewerStyle.href = new URL("reader.css?v=2", scope).href;
+    document.head.append(viewerStyle);
+    portfolio(state).then(pack => pack.moduleFor("menu.js")).catch(() => {
+      const home = document.createElement("a");
+      home.href = "/";
+      home.textContent = "HALK";
+      home.className = "reader-home-fallback";
+      document.body.prepend(home);
+    });
+    const canonical = document.querySelector("link[rel=canonical]");
+    if (canonical) canonical.href = new URL(currentEntry(), scope).href;
+    const here = new URL(location.href);
+    if (here.searchParams.has("__entry")) {
+      here.searchParams.delete("__entry");
+      history.replaceState(null, "", here);
+    }
+    installImageLinks();
     return;
   }
+
 
   // Embedded browsers sometimes disable service workers while still supporting WebCrypto.
   // Render the same HTML locally using temporary blob URLs in that case.
@@ -438,6 +536,7 @@
   }
 
   async function openSite(state, settings, animate, onOpened) {
+    if (!academic) return openPortfolio(state, animate, onOpened);
     const url = destination();
     const path = currentEntry();
     if (!["", "index.html", "legacy.html"].includes(relativeFile(url.href))) url.pathname = new URL(path, scope).pathname;
@@ -465,6 +564,7 @@
     try {
       const settings = await config();
       const { state, receipt } = await readGrant(code, settings);
+      state.started = Date.now();
       remember(state);
       await openSite(state, settings, true, receipt ? () => recordVisit(receipt) : undefined);
       attempt = null;
@@ -489,7 +589,7 @@
     config().then(settings => {
       if (settings.id !== saved.id) throw new Error("Updated site");
       return openSite(saved, settings, false);
-    }).catch(() => { remember(null); window.gateUI.busy(false); })
+    }).catch(() => { remember(null); document.documentElement.classList.remove("restoring"); window.gateUI.busy(false); })
       .finally(() => { submitting = false; });
-  }
+  } else document.documentElement.classList.remove("restoring");
 })();
