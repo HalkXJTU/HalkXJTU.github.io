@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { formatNamedInvite, makeNamedGrant, normalizeInviteName, resolveNamedInvite } from '../named-invites.mjs';
+import { formatNamedInvite, makeNamedGrant, normalizeInviteName, resolveNamedInvite } from '../academic/named-invites.mjs';
 
 const code = 'INV-AAAAAAAAAAAAAAAAAAAAAA'; // Fixed synthetic compatibility vector.
 const release = '1234567890abcdef12345678';

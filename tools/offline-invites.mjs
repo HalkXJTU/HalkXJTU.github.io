@@ -2,7 +2,7 @@ import { createCipheriv, createHash, randomBytes, randomUUID } from 'node:crypto
 import { existsSync, lstatSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { formatNamedInvite, makeNamedGrant, normalizeInviteName } from '../named-invites.mjs';
+import { formatNamedInvite, makeNamedGrant, normalizeInviteName } from '../academic/named-invites.mjs';
 
 const hash = text => createHash('sha256').update(text, 'utf8').digest();
 const inviteId = code => hash('id:v1:' + code).subarray(0, 16).toString('hex');

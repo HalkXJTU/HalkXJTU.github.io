@@ -1,0 +1,44 @@
+/* HALK global header. Local chapter controls remain in the original white/blue design. */
+body { padding-top:52px; }
+body .top-header { top:52px; }
+body .top-header ~ main section { scroll-margin-top:134px; }
+body .content>section { scroll-margin-top:62px; }
+body .view-toolbar { z-index:410; }
+@media(min-width:861px) {
+  body .profile-sidebar { top:52px; height:calc(100dvh - 52px); }
+  body .view-toolbar {
+    position:fixed; right:clamp(20px,2.2vw,48px);top:4px;
+    background:none; box-shadow:none; border:0; padding:0;
+  }
+  body .lang-toggle, body .view-toolbar .version-switch,
+  body .lang-toggle button[aria-pressed="true"] { color:#f2f0e9; }
+  body .lang-toggle button[aria-pressed="true"] { box-shadow:inset 0 -2px #d9ef77; }
+  body .lang-toggle button:hover, body .view-toolbar .version-switch:hover { background:#ffffff1a; }
+  body .view-toolbar .version-switch { background:none; border-radius:0; border-left:1px solid #ffffff42; min-height:30px; margin-left:8px; }
+  body .lang-toggle button+button::before { color:#b9bcb7; }
+}
+@media(max-width:860px) {
+  body .view-toolbar { top:52px;z-index:110; }
+  body .js .sidebar-nav, html.js body .sidebar-nav { top:102px;max-height:calc(100svh - 122px); }
+  body .content>section {scroll-margin-top:104px}
+  body .top-header ~ main section {scroll-margin-top:125px}
+}
+body .content>section:focus { outline:none; }
+@media (min-width:861px) and (max-height:840px) {
+  .profile-sidebar .profile-photo { height:134px; width:134px; margin-bottom:10px; }
+  .profile-sidebar .profile-inner { padding-top:20px; }
+}
+@media (max-width:860px) {
+  body .view-toolbar { grid-template-columns:minmax(0,1fr) auto auto; gap:6px; }
+  body .view-toolbar .menu-btn { font-size:13px; width:auto; padding:0 6px; gap:6px; color:var(--accent); }
+  body .view-toolbar .menu-btn .icon-bars { display:none; }
+  body .view-toolbar .menu-btn::before { content:"Sections"; }
+  html[lang^=zh] body .view-toolbar .menu-btn::before { content:"章节"; }
+  html[lang=it] body .view-toolbar .menu-btn::before { content:"Sezioni"; }
+  body .view-toolbar .menu-btn::after { content:""; border:solid currentColor; border-width:0 1.5px 1.5px 0; width:6px; height:6px; transform:rotate(45deg) translateY(-2px); }
+  body .view-toolbar .menu-btn[aria-expanded=true]::after { transform:rotate(225deg); }
+}
+@media (max-width:480px) {
+  body .view-toolbar { display:flex; justify-content:space-between; gap:0; }
+  body .view-toolbar .mobile-brand { display:none; }
+}

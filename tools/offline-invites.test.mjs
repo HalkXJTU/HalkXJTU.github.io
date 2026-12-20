@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 import { invitationList, openPool, registerCounts } from './offline-invites.mjs';
-import { resolveNamedInvite } from '../named-invites.mjs';
+import { resolveNamedInvite } from '../academic/named-invites.mjs';
 
 test('private allocation, release exports and anonymous count registration', async t => {
   const dir = mkdtempSync(join(tmpdir(), 'homepage-offline-pool-'));

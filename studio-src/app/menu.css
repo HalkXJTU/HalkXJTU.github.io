@@ -1,0 +1,33 @@
+@import "tailwindcss/preflight.css";
+@import "./globals.css";
+@import "./navigation.css";
+:host {
+  --ink: #070908; --ink-soft:#101311; --paper:#f2f0e9; --muted:#acb2ac; --line:#f2f0e92f;
+  --acid:#d9ef77; --smooth:cubic-bezier(.22,1,.36,1); --spring:cubic-bezier(.2,1.32,.35,1);
+  display:block; font: 16px/1.5 Arial,"PingFang SC","Microsoft YaHei",sans-serif;
+}
+.site-header.is-embedded { z-index: 405; }
+.site-header.is-embedded .header-bar { background:#070908; }
+.site-header.is-embedded .header-actions { margin-left:auto; }
+@media(min-width:821px) {
+  .is-embedded .contact-link { display:none; }
+  .is-embedded .header-bar { display:flex; padding-right:270px; }
+  .is-embedded .header-core { width:100%; display:flex; gap:clamp(10px,3vw,44px); }
+  .is-embedded .global-nav { flex:1; }
+  .is-embedded .header-spacer { display:none }
+}
+@media(min-width:821px) and (max-width:1100px) {
+  .is-embedded .header-bar { padding-left:20px; padding-right:244px; }
+  .is-embedded .global-nav-item>a { font-size:12px; padding-inline:clamp(7px,1vw,11px); }
+  .is-embedded .header-core { gap:14px; }
+}
+@media(min-width:821px) and (max-width:930px) {
+  .is-embedded .brand-name { display:none; }
+  .is-embedded .global-nav-item>a { font-size:11px; padding-inline:7px; }
+}
+@media(max-width:820px) {
+  .is-embedded .contact-link { display:block; }
+}
+
+:host(.is-gate-page) .header-actions > .contact-link {display:none}
+@media(min-width:821px){:host(.is-gate-page) .is-embedded .header-bar {padding-right:clamp(165px,15vw,240px)} }

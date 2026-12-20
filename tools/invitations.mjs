@@ -32,7 +32,12 @@ async function settings() {
     throw new Error('私有配置缺少 ADMIN_TOKEN。');
   }
   const api = new URL(remoteFile ? config.API_BASE : previewOrigin + '/access');
+  // The same invitation service moved when the owner changed the Sites subdomain.
+  if (remoteFile && api.origin === "https://halk-invite-access.wxz20050705.chatgpt.site" && /^\/access\/?$/.test(api.pathname)) {
+    api.hostname = "halk-invite-access.kkwanfy.chatgpt.site";
+  }
   const site = new URL(remoteFile ? config.PUBLIC_SITE_URL : previewOrigin + '/');
+  if (site.pathname === '/') site.pathname = '/academic/';
   if (remoteFile && (api.protocol !== 'https:' || site.protocol !== 'https:')) {
     throw new Error('线上服务和主页都需要完整的 HTTPS 地址。');
   }
@@ -177,7 +182,7 @@ async function main() {
       default:
         if (!config.live) throw new Error('请先设置正式站主配置 SITE_OPERATOR_CONFIG。');
         if (command === 'init') result = config.pool.init();
-        if (command === 'export') result = await config.pool.exportGrants(join(repo, 'gate-config.json'), privateReleaseDir, join(repo, 'invitation-grants.json'));
+        if (command === 'export') result = await config.pool.exportGrants(join(repo, 'academic', 'gate-config.json'), privateReleaseDir, join(repo, 'academic', 'invitation-grants.json'));
         if (command === 'register') result = await registerCounts(config);
     }
     console.log(JSON.stringify({ target: config.live ? 'live' : 'local', site: config.site, ...result }, null, 2));

@@ -1,1 +1,7 @@
-vault/*.bin binary
+academic/vault/*.bin binary
+*.avif binary
+*.webp binary
+*.png binary
+*.js text eol=lf
+*.css text eol=lf
+*.html text eol=lf

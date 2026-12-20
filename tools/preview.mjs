@@ -9,13 +9,13 @@ import { localAccessDir, privateReleaseDir } from './access-paths.mjs';
 
 const root = new URL('../', import.meta.url);
 const origin = 'http://127.0.0.1:4173';
-const entries = new Set(['index.html', 'legacy.html', 'gate-ui.js', 'gate-ui.css',
+const entries = new Set(['index.html', 'legacy.html', 'gate-ui.js', 'gate-ui.css', 'reader.css',
   'vault.js', 'gate-sw.js', 'gate-config.json', 'invitation-grants.json', 'named-invites.mjs', 'robots.txt']);
-const mime = { '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.html': 'text/html; charset=utf-8',
+const mime = { '.avif':'image/avif', '.png':'image/png', '.webp': 'image/webp', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.txt': 'text/plain; charset=utf-8' };
 
 async function initializeLocalService() {
-  const { id } = JSON.parse(await readFile(new URL('gate-config.json', root), 'utf8'));
+  const { id } = JSON.parse(await readFile(new URL('academic/gate-config.json', root), 'utf8'));
   if (!/^[0-9a-f]{24}$/.test(id)) throw new Error('Invalid release ID');
   const release = JSON.parse(await readFile(join(privateReleaseDir, id + '.json'), 'utf8'));
   if (release.id !== id || Buffer.from(release.key, 'base64').length !== 32) throw new Error('Invalid private release settings');
@@ -81,14 +81,21 @@ createServer(async (request, response) => {
     catch { if (!response.headersSent) response.writeHead(503); response.end(); }
     return;
   }
-  const path = url.pathname.slice(1) || 'index.html';
-  if (!['GET', 'HEAD'].includes(request.method) ||
-      (!entries.has(path) && !/^vault\/(?:manifest|[0-9a-f]{32})\.bin$/.test(path))) {
+  const pathname = url.pathname.slice(1);
+  if (pathname && !extname(pathname) && !pathname.endsWith('/') && /^[a-z0-9/-]+$/.test(pathname)) {
+    response.writeHead(301, { Location:'/' + pathname + '/' + url.search }).end(); return;
+  }
+  const path = pathname + (url.pathname.endsWith('/') ? 'index.html' : '');
+  const page = /^(?:(?:photography|research|index|about|design|contact|archive|series|academic|zh|en)\/(?:[a-z0-9-]+\/)*)?index\.html$/.test(path);
+  const asset = /^(?:studio|photos|media)\/[a-zA-Z0-9-]+\.(?:js|css|webp|avif)$/.test(path);
+  const privateFile = path.startsWith('academic/') && (entries.has(path.slice(9)) || /^academic\/vault\/(?:manifest|[a-f0-9]{32})\.bin$/.test(path));
+  if (!['GET','HEAD'].includes(request.method) || !(page || asset || privateFile ||
+      ['legacy.html','robots.txt','404.html','gate-sw.js','favicon.png','og-v2.png'].includes(path))) {
     response.writeHead(404).end(); return;
   }
   try {
     let bytes = await readFile(new URL(path, root));
-    if (path === 'gate-config.json') {
+    if (path === 'academic/gate-config.json') {
       // Even a copy configured for the live Worker uses the separate local invitation database here.
       const { id, manifestIv } = JSON.parse(bytes);
       bytes = Buffer.from(JSON.stringify({ id, manifestIv }));
